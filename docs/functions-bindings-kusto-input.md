@@ -282,7 +282,7 @@ public class GetProducts {
     @FunctionName("GetProducts")
     public HttpResponseMessage run(
         @HttpTrigger(name = "req", methods = {
-            HttpMethod.GET}, authLevel = AuthorizationLevel.ANONYMOUS, route = "getproducts/{productId}") HttpRequestMessage<Optional<String>> request,
+            HttpMethod.GET}, authLevel = AuthorizationLevel.FUNCTION, route = "getproducts/{productId}") HttpRequestMessage<Optional<String>> request,
             @KustoInput(name = "getjproducts", kqlCommand = "declare query_parameters (productId:long);Products | where ProductID == productId",
                     kqlParameters = "@productId={productId}", database = "productsdb", connection = "KustoConnectionString") Product[] products) {
         return request.createResponseBuilder(HttpStatus.OK).header("Content-Type", "application/json").body(products)
@@ -315,7 +315,7 @@ import java.util.Optional;
 public class GetProductsQueryString {
     @FunctionName("GetProductsQueryString")
     public HttpResponseMessage run(@HttpTrigger(name = "req", methods = {
-            HttpMethod.GET}, authLevel = AuthorizationLevel.ANONYMOUS, route = "getproducts") HttpRequestMessage<Optional<String>> request,
+            HttpMethod.GET}, authLevel = AuthorizationLevel.FUNCTION, route = "getproducts") HttpRequestMessage<Optional<String>> request,
             @KustoInput(name = "getjproductsquery", kqlCommand = "declare query_parameters (name:string);GetProductsByName(name)",
                     kqlParameters = "@name={Query.name}", database = "productsdb", connection = "KustoConnectionString") Product[] products) {
         return request.createResponseBuilder(HttpStatus.OK).header("Content-Type", "application/json").body(products)

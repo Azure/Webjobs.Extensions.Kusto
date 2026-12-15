@@ -394,7 +394,7 @@ import static com.microsoft.azure.kusto.common.Constants.*;
 public class AddProduct {
     @FunctionName("AddProduct")
     public HttpResponseMessage run(@HttpTrigger(name = "req", methods = {
-            HttpMethod.POST}, authLevel = AuthorizationLevel.ANONYMOUS, route = "addproductuni") HttpRequestMessage<Optional<String>> request,
+            HttpMethod.POST}, authLevel = AuthorizationLevel.FUNCTION, route = "addproductuni") HttpRequestMessage<Optional<String>> request,
             @KustoOutput(name = "product", database = "productsdb", tableName = "Products", connection = KUSTOCONNSTR) OutputBinding<Product> product)
             throws IOException {
 
@@ -482,7 +482,7 @@ import java.util.Optional;
 public class AddMultiTable {
     @FunctionName("AddMultiTable")
     public HttpResponseMessage run(@HttpTrigger(name = "req", methods = {
-            HttpMethod.POST}, authLevel = AuthorizationLevel.ANONYMOUS, route = "addmultitable") HttpRequestMessage<Optional<String>> request,
+            HttpMethod.POST}, authLevel = AuthorizationLevel.FUNCTION, route = "addmultitable") HttpRequestMessage<Optional<String>> request,
             @KustoOutput(name = "product", database = "productsdb", tableName = "Products", connection = KUSTOCONNSTR) OutputBinding<Product> product,
             @KustoOutput(name = "productChangeLog", database = "productsdb", tableName = "ProductsChangeLog",
                     connection = KUSTOCONNSTR) OutputBinding<ProductsChangeLog> productChangeLog)
