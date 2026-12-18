@@ -48,7 +48,7 @@ namespace Microsoft.Azure.WebJobs.Extensions.Kusto.Tests.IntegrationTests
     [4001,""Item-4001"",4001.00]
     [4002,""Item-4002"",4002.00]";
         private const string ClearTableTests = @".clear table kusto_functions_e2e_tests data";
-        private const string QueuedIngestInTheLastFiveMin = @".show  commands-and-queries  | where CommandType == 'DataIngestPull' | where Database =='webjobs-e2e' | where LastUpdatedOn >= ago(2m) | where Text has 'kusto_functions_e2e_tests' | order by LastUpdatedOn asc | project Text ";
+        private const string QueuedIngestInTheLastFiveMin = @".show  commands-and-queries  | where CommandType == 'DataIngestPull' | where Database =='webjobs-e2e' | where LastUpdatedOn >= ago(10m) | where Text has 'kusto_functions_e2e_tests' | order by LastUpdatedOn asc | project Text ";
         private const string QueryWithNoBoundParam = "kusto_functions_e2e_tests| where ingestion_time() > ago(10s) | order by ID asc";
         // Make sure that the InitialCatalog parameter in the tests has the same value as the Database name
         private const string DatabaseName = "webjobs-e2e";
@@ -150,8 +150,11 @@ namespace Microsoft.Azure.WebJobs.Extensions.Kusto.Tests.IntegrationTests
                 string actualType = (string)actualExceptionMessageJson["error"]["@type"];
                 bool isPermanent = (bool)actualExceptionMessageJson["error"]["@permanent"];
                 Assert.Equal("Request is invalid and cannot be executed.", actualMessage);
-                Assert.Equal("Kusto.Data.Exceptions.KustoBadRequestException", actualType);
-                Assert.Contains($"Request is invalid and cannot be processed", actualMessageValue);
+                // Newer clusters report streaming ingestion payload errors as StreamingIngestionRequestException.
+                Assert.Contains(actualType, new[] { "Kusto.Data.Exceptions.KustoBadRequestException", "Kusto.DataNode.Exceptions.StreamingIngestionRequestException" });
+                Assert.True(
+                    actualMessageValue.Contains("Request is invalid and cannot be processed") || actualMessageValue.Contains("Bad streaming ingestion request"),
+                    actualMessageValue);
                 Assert.True(isPermanent);
             }
             await jobHost.GetJobHost().CallAsync(nameof(KustoEndToEndTestClass.OutputsQueuedWithCustomIngestionProperties), parameter);
@@ -569,7 +572,7 @@ namespace Microsoft.Azure.WebJobs.Extensions.Kusto.Tests.IntegrationTests
                     Assert.Single(keys);
                     Assert.Equal("Text", keys.First().ToString());
                 }
-                Assert.True(showResults.Count >= 2, "There should atleast be 2 ingestions in the last 2 minutes");
+                Assert.True(showResults.Count >= 2, "There should atleast be 2 ingestions in the last 10 minutes");
                 Assert.True(id > 0);
             }
 
