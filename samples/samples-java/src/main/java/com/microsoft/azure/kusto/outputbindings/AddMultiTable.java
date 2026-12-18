@@ -29,7 +29,7 @@ import java.util.Optional;
 public class AddMultiTable {
     @FunctionName("AddMultiTable")
     public HttpResponseMessage run(@HttpTrigger(name = "req", methods = {
-            HttpMethod.POST}, authLevel = AuthorizationLevel.ANONYMOUS, route = "addmultitable") HttpRequestMessage<Optional<String>> request,
+            HttpMethod.POST}, authLevel = AuthorizationLevel.FUNCTION, route = "addmultitable") HttpRequestMessage<Optional<String>> request,
             @KustoOutput(name = "product", database = SDKTESTSDB, tableName = PRODUCTS, connection = KUSTOCONNSTR) OutputBinding<Product> product,
             @KustoOutput(name = "productChangeLog", database = SDKTESTSDB, tableName = PRODUCTSCHANGELOG,
                     connection = KUSTOCONNSTR) OutputBinding<ProductChangeLog> productChangeLog)

@@ -26,7 +26,7 @@ import static com.microsoft.azure.kusto.common.Constants.*;
 public class AddProductWithMapping {
     @FunctionName("AddProductMapping")
     public HttpResponseMessage run(@HttpTrigger(name = "req", methods = {
-            HttpMethod.POST}, authLevel = AuthorizationLevel.ANONYMOUS, route = "addproductswithmapping") HttpRequestMessage<Optional<String>> request,
+            HttpMethod.POST}, authLevel = AuthorizationLevel.FUNCTION, route = "addproductswithmapping") HttpRequestMessage<Optional<String>> request,
             @KustoOutput(name = "product", database = SDKTESTSDB, tableName = PRODUCTS, connection = KUSTOCONNSTR,
                     mappingRef = "item_to_product_json") OutputBinding<Item> item)
             throws IOException {

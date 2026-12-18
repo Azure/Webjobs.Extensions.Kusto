@@ -27,7 +27,7 @@ import static com.microsoft.azure.kusto.common.Constants.*;
 public class AddProductCsv {
     @FunctionName("AddProductCsv")
     public HttpResponseMessage run(@HttpTrigger(name = "req", methods = {
-            HttpMethod.POST}, authLevel = AuthorizationLevel.ANONYMOUS, route = "addproductcsv") HttpRequestMessage<Optional<String>> request,
+            HttpMethod.POST}, authLevel = AuthorizationLevel.FUNCTION, route = "addproductcsv") HttpRequestMessage<Optional<String>> request,
             @KustoOutput(name = "productCsv", database = SDKTESTSDB, tableName = PRODUCTS, connection = KUSTOCONNSTR,
                     dataFormat = "csv") OutputBinding<String> productString)
             throws IOException {
