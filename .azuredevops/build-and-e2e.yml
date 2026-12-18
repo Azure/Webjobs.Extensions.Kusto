@@ -1,4 +1,4 @@
-# Azure Pipelines equivalent of .github/workflows/ci.yml on main.
+# Build and E2E tests (migrated from the former GitHub Actions workflow .github/workflows/ci.yml).
 
 trigger:
   branches:
