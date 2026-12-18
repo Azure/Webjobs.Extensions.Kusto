@@ -1,14 +1,84 @@
-# Temporary Azure Pipelines bootstrap for .github/workflows/ci.yml
+# Build and E2E tests (migrated from the former GitHub Actions workflow .github/workflows/ci.yml).
 
 trigger:
-- main
+  branches:
+    include:
+    - '*'
 
 pr:
-- main
+  branches:
+    include:
+    - '*'
 
 pool:
   vmImage: ubuntu-latest
 
-steps:
-- script: echo "Hello from Azure Pipelines"
-  displayName: Hello world
+jobs:
+- job: Build
+  displayName: CI Build and test
+  condition: and(succeeded(), or(ne(variables['Build.Reason'], 'PullRequest'), eq(variables['System.PullRequest.IsFork'], 'False')))
+  variables:
+  - group: webjobs-extensions-kusto-e2e
+  strategy:
+    matrix:
+      net6:
+        dotnetVersion: '6.0.x'
+
+  steps:
+  - checkout: self
+    clean: true
+    persistCredentials: false
+
+  - task: UseDotNet@2
+    displayName: Setup .NET
+    inputs:
+      packageType: sdk
+      version: $(dotnetVersion)
+
+  - bash: dotnet restore
+    displayName: Install dependencies
+
+  - task: AzureCLI@2
+    displayName: Test with dotnet
+    inputs:
+      azureSubscription: kusto-connectors-arm-sc
+      scriptType: bash
+      scriptLocation: inlineScript
+      workingDirectory: $(Build.SourcesDirectory)
+      inlineScript: |
+        set -euo pipefail
+
+        for name in APP_ID CLUSTER; do
+          value="${!name:-}"
+          if [[ -z "$value" || "$value" == '$('* ]]; then
+            echo "##vso[task.logissue type=error]Required pipeline variable $name is missing."
+            exit 1
+          fi
+        done
+
+        access_token="$(az account get-access-token --resource="$APP_ID" --scope="$CLUSTER/.default" --query accessToken -o tsv)"
+        if [[ -z "$access_token" ]]; then
+          echo "##vso[task.logissue type=error]Azure CLI returned an empty Kusto access token."
+          exit 1
+        fi
+        echo "##vso[task.setsecret]$access_token"
+
+        export KustoConnectionString="Data Source=$CLUSTER;Database=webjobs-e2e;Fed=True;UserToken=$access_token"
+        export KustoConnectionStringNoPermissions="Data Source=$CLUSTER;Database=webjobs-e2e-noperms;Fed=True;UserToken=$access_token"
+        export KustoConnectionStringMSI="Data Source=$CLUSTER;Database=webjobs-e2e;Fed=True;"
+        export KustoConnectionStringInvalidAttributes="Data Source=$CLUSTER;Database=webjobs-e2e;Fed=True;AppClientId=$APP_ID"
+
+        mkdir -p "$RESULTS_DIRECTORY"
+        echo "##vso[task.setvariable variable=TestResultsDirectoryCreated]true"
+        dotnet test --logger trx --results-directory "$RESULTS_DIRECTORY"
+    env:
+      APP_ID: $(APP_ID)
+      CLUSTER: $(CLUSTER)
+      RESULTS_DIRECTORY: $(Build.SourcesDirectory)/TestResults-$(dotnetVersion)
+
+  - task: PublishPipelineArtifact@1
+    displayName: Upload dotnet test results
+    condition: and(always(), eq(variables['TestResultsDirectoryCreated'], 'true'))
+    inputs:
+      targetPath: $(Build.SourcesDirectory)/TestResults-$(dotnetVersion)
+      artifact: dotnet-results-$(dotnetVersion)
