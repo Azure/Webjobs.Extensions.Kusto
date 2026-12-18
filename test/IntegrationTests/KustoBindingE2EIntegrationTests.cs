@@ -150,8 +150,11 @@ namespace Microsoft.Azure.WebJobs.Extensions.Kusto.Tests.IntegrationTests
                 string actualType = (string)actualExceptionMessageJson["error"]["@type"];
                 bool isPermanent = (bool)actualExceptionMessageJson["error"]["@permanent"];
                 Assert.Equal("Request is invalid and cannot be executed.", actualMessage);
-                Assert.Equal("Kusto.Data.Exceptions.KustoBadRequestException", actualType);
-                Assert.Contains($"Request is invalid and cannot be processed", actualMessageValue);
+                // Newer clusters report streaming ingestion payload errors as StreamingIngestionRequestException.
+                Assert.Contains(actualType, new[] { "Kusto.Data.Exceptions.KustoBadRequestException", "Kusto.DataNode.Exceptions.StreamingIngestionRequestException" });
+                Assert.True(
+                    actualMessageValue.Contains("Request is invalid and cannot be processed") || actualMessageValue.Contains("Bad streaming ingestion request"),
+                    actualMessageValue);
                 Assert.True(isPermanent);
             }
             await jobHost.GetJobHost().CallAsync(nameof(KustoEndToEndTestClass.OutputsQueuedWithCustomIngestionProperties), parameter);
