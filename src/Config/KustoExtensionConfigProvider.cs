@@ -26,9 +26,13 @@ namespace Microsoft.Azure.WebJobs.Extensions.Kusto
     [Extension("Kusto")]
     internal class KustoExtensionConfigProvider : IExtensionConfigProvider
     {
-        internal ConcurrentDictionary<string, IKustoIngestClient> IngestClientCache { get; } = new ConcurrentDictionary<string, IKustoIngestClient>();
-        internal ConcurrentDictionary<string, ICslQueryProvider> QueryClientCache { get; } = new ConcurrentDictionary<string, ICslQueryProvider>();
-        internal ConcurrentDictionary<string, ICslAdminProvider> AdminClientCache { get; } = new ConcurrentDictionary<string, ICslAdminProvider>();
+        // Clients are authenticated when created, so every input that selects the identity must be part of the key.
+        internal ConcurrentDictionary<(string ConnectionString, string ManagedIdentity, string IngestionType), IKustoIngestClient> IngestClientCache { get; } =
+            new ConcurrentDictionary<(string ConnectionString, string ManagedIdentity, string IngestionType), IKustoIngestClient>();
+        internal ConcurrentDictionary<(string ConnectionString, string ManagedIdentity), ICslQueryProvider> QueryClientCache { get; } =
+            new ConcurrentDictionary<(string ConnectionString, string ManagedIdentity), ICslQueryProvider>();
+        internal ConcurrentDictionary<(string ConnectionString, string ManagedIdentity), ICslAdminProvider> AdminClientCache { get; } =
+            new ConcurrentDictionary<(string ConnectionString, string ManagedIdentity), ICslAdminProvider>();
         private readonly IConfiguration _configuration;
         private readonly ILoggerFactory _loggerFactory;
         private readonly IKustoClientFactory _kustoClientFactory;
@@ -113,7 +117,7 @@ namespace Microsoft.Azure.WebJobs.Extensions.Kusto
             string engineConnectionString = this.GetSetting(connection);
             try
             {
-                string cacheKey = BuildCacheKey($"{engineConnectionString}-${kustoAttribute?.IngestionType}");
+                (string, string, string) cacheKey = (engineConnectionString, kustoAttribute.ManagedServiceIdentity ?? string.Empty, kustoAttribute.IngestionType ?? string.Empty);
                 return this.IngestClientCache.GetOrAdd(cacheKey, (c) => this._kustoClientFactory.IngestClientFactory(engineConnectionString, kustoAttribute.ManagedServiceIdentity, functionRuntime, kustoAttribute.IngestionType, this._logger));
             }
             catch (Exception e)
@@ -152,7 +156,7 @@ namespace Microsoft.Azure.WebJobs.Extensions.Kusto
                 {
                     throw new ArgumentNullException(engineConnectionString, $"Parameter {kustoAttribute.Connection} should be passed as an environment variable. This value resolved to null");
                 }
-                string cacheKey = BuildCacheKey(engineConnectionString);
+                (string, string) cacheKey = (engineConnectionString, kustoAttribute.ManagedServiceIdentity ?? string.Empty);
                 return this.QueryClientCache.GetOrAdd(cacheKey, (c) => this._kustoClientFactory.QueryProviderFactory(engineConnectionString, kustoAttribute.ManagedServiceIdentity, functionRuntime, this._logger));
             }
             catch (Exception e)
@@ -177,7 +181,7 @@ namespace Microsoft.Azure.WebJobs.Extensions.Kusto
                 {
                     throw new ArgumentNullException(engineConnectionString, $"Parameter {kustoAttribute.Connection} should be passed as an environment variable. This value resolved to null");
                 }
-                string cacheKey = BuildCacheKey(engineConnectionString);
+                (string, string) cacheKey = (engineConnectionString, kustoAttribute.ManagedServiceIdentity ?? string.Empty);
                 return this.AdminClientCache.GetOrAdd(cacheKey, (c) => this._kustoClientFactory.AdminProviderFactory(engineConnectionString, kustoAttribute.ManagedServiceIdentity, functionRuntime, this._logger));
             }
             catch (Exception e)
@@ -201,10 +205,6 @@ namespace Microsoft.Azure.WebJobs.Extensions.Kusto
             string resolvedConnectionString = this._configuration.GetConnectionStringOrSetting(connectionStringSetting);
             // Already validated upfront in Validate that ConnectionString setting is passed in and not null
             return resolvedConnectionString;
-        }
-        internal static string BuildCacheKey(string connectionString)
-        {
-            return $"C-{connectionString.GetHashCode()}";
         }
     }
     /// <summary>
